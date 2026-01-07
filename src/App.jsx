@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Settings, Play, Pause, RefreshCw, X, Check, DollarSign, Clock, Hourglass, Calendar as CalendarIcon, StickyNote, Plus, Trash2, RotateCcw, Save, Bell, BellRing, Move, Wallet, Image as ImageIcon, History } from 'lucide-react';
+import { Settings, Play, Pause, RefreshCw, X, Check, DollarSign, Clock, Hourglass, Calendar as CalendarIcon, StickyNote, Plus, Trash2, RotateCcw, Save, Bell, BellRing, Move, Wallet, Image as ImageIcon, History, Trophy, PieChart } from 'lucide-react';
 
 // ----------------------------------------------------------------------
-// 主題設定檔 (THEMES Configuration)
+// 主題設定檔
 // ----------------------------------------------------------------------
 const THEMES = [
   {
@@ -26,7 +26,7 @@ const THEMES = [
 ];
 
 // ----------------------------------------------------------------------
-// 輔助組件：真實翻頁卡片 (Animated Flip Card)
+// 輔助組件：真實翻頁卡片
 // ----------------------------------------------------------------------
 const FlipCard = ({ number, label, themeColor, fontClass }) => {
   const [currentNumber, setCurrentNumber] = useState(number);
@@ -153,7 +153,7 @@ const PiggyBankBackground = ({ isActive, themeColor }) => {
                textShadow: '0 2px 5px rgba(0,0,0,0.1)'
              }}
            >
-             🪙
+             💰
            </div>
         ))}
       </div>
@@ -335,6 +335,109 @@ const StickyNotePad = ({ isOpen, onClose, todos, setTodos, themeColor, pos, setP
 };
 
 // ----------------------------------------------------------------------
+// 歷史紀錄 Modal
+// ----------------------------------------------------------------------
+const HistoryModal = ({ isOpen, onClose, history, clearHistory, themeColor }) => {
+    if (!isOpen) return null;
+
+    const totalEarned = history.reduce((acc, curr) => acc + curr.amount, 0);
+    const totalHours = history.reduce((acc, curr) => acc + curr.duration, 0) / 3600;
+
+    const formatDuration = (seconds) => {
+        const h = Math.floor(seconds / 3600);
+        const m = Math.floor((seconds % 3600) / 60);
+        const s = Math.floor(seconds % 60);
+        if (h > 0) return `${h}h ${m}m`;
+        if (m > 0) return `${m}m ${s}s`;
+        return `${s}s`;
+    };
+
+    return (
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[85vh] overflow-hidden flex flex-col animate-in fade-in zoom-in duration-200">
+                {/* Header */}
+                <div className="p-5 border-b border-gray-100 flex justify-between items-center bg-gray-50">
+                    <h3 className="font-bold text-lg text-gray-800 flex items-center gap-2">
+                        <History size={20} /> 存錢紀錄資料庫
+                    </h3>
+                    <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
+                        <X size={24} />
+                    </button>
+                </div>
+
+                {/* Summary Card */}
+                <div className="p-6 bg-gradient-to-br from-white to-gray-50 border-b border-gray-100">
+                    <div className="flex gap-4">
+                        <div className="flex-1 bg-white p-4 rounded-xl border border-gray-100 shadow-sm">
+                            <span className="text-xs text-gray-400 uppercase tracking-wider font-bold">生涯總收入</span>
+                            <div className="text-2xl font-black mt-1" style={{ color: themeColor }}>
+                                ${totalEarned.toFixed(0)}
+                            </div>
+                        </div>
+                        <div className="flex-1 bg-white p-4 rounded-xl border border-gray-100 shadow-sm">
+                            <span className="text-xs text-gray-400 uppercase tracking-wider font-bold">總工時</span>
+                            <div className="text-2xl font-black mt-1 text-gray-700">
+                                {totalHours.toFixed(1)} <span className="text-sm font-medium text-gray-400">hr</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {/* List */}
+                <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-gray-50/50 scrollbar-thin">
+                    {history.length === 0 ? (
+                        <div className="text-center py-10 text-gray-400">
+                            <p className="mb-2">這裡空空的...</p>
+                            <p className="text-sm">點擊開始並完成以儲存資料</p>
+                        </div>
+                    ) : (
+                        history.map((record) => (
+                            <div key={record.id} className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm hover:shadow-md transition-shadow flex justify-between items-center group">
+                                <div>
+                                    <div className="text-xs font-bold text-gray-400 mb-1 flex items-center gap-1">
+                                        <CalendarIcon size={12}/> 
+                                        {new Date(record.startTime).toLocaleDateString()}
+                                    </div>
+                                    <div className="flex items-baseline gap-2">
+                                        <span className="text-lg font-bold text-gray-700">
+                                            {new Date(record.startTime).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})} 
+                                            <span className="text-gray-300 mx-1">➜</span> 
+                                            {new Date(record.endTime).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+                                        </span>
+                                    </div>
+                                    <div className="text-xs text-gray-500 mt-1">
+                                        工時: {formatDuration(record.duration)} • 時薪: ${record.rate}
+                                    </div>
+                                </div>
+                                <div className="text-right">
+                                    <div className="text-xl font-black" style={{ color: themeColor }}>
+                                        +${record.amount.toFixed(1)}
+                                    </div>
+                                </div>
+                            </div>
+                        ))
+                    )}
+                </div>
+
+                {/* Footer */}
+                {history.length > 0 && (
+                    <div className="p-4 border-t border-gray-100 bg-white">
+                        <button 
+                            onClick={() => {
+                                if(window.confirm('確定要清空所有歷史紀錄嗎？生涯累積也會歸零喔！')) clearHistory();
+                            }}
+                            className="w-full py-2 text-red-400 hover:text-red-600 text-sm font-medium hover:bg-red-50 rounded-lg transition-colors flex items-center justify-center gap-2"
+                        >
+                            <Trash2 size={16} /> 清除所有紀錄
+                        </button>
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+};
+
+// ----------------------------------------------------------------------
 // 鬧鐘響鈴通知 Modal
 // ----------------------------------------------------------------------
 const AlarmModal = ({ alarm, onClose }) => {
@@ -389,7 +492,6 @@ const WelcomeBackToast = ({ earnedAmount, onClose, lastLeaveTime, originalStartT
                 </button>
             </div>
             
-            {/* 詳細時間資訊 */}
             <div className="bg-gray-50 rounded-lg p-3 text-xs text-gray-600 space-y-1">
                 <div className="flex justify-between">
                     <span className="flex items-center gap-1"><History size={12}/> 最初開始時間:</span>
@@ -412,13 +514,17 @@ const WelcomeBackToast = ({ earnedAmount, onClose, lastLeaveTime, originalStartT
 export default function SalaryClock() {
   const [time, setTime] = useState(new Date());
   const [money, setMoney] = useState(0);
-  const [baseMoney, setBaseMoney] = useState(0); // 核心：基底金額 (已結算的錢)
+  const [baseMoney, setBaseMoney] = useState(0); 
   const [isRunning, setIsRunning] = useState(false);
-  const [startTime, setStartTime] = useState(null); // 核心：本次工作階段開始時間
+  const [startTime, setStartTime] = useState(null); 
 
   const [showSettings, setShowSettings] = useState(false);
   const [showCelebration, setShowCelebration] = useState(false);
   
+  // 歷史紀錄狀態 (New)
+  const [showHistory, setShowHistory] = useState(false);
+  const [history, setHistory] = useState([]);
+
   const [showStickyNote, setShowStickyNote] = useState(false);
   const [stickyPos, setStickyPos] = useState({ x: window.innerWidth - 320, y: 80 }); 
   const [todos, setTodos] = useState([]);
@@ -433,15 +539,16 @@ export default function SalaryClock() {
     activeThemeId: THEMES[0].id, 
     showSeconds: true,
     showDate: true,
-    fontFamily: 'font-sans',
+    fontFamily: 'font-digital', // 修改預設為 Cyber 風格 (Digital)
   });
 
   const [tempConfig, setTempConfig] = useState({...config});
   const [inputErrors, setInputErrors] = useState({});
 
-  const STORAGE_KEY = 'salary-clock-v3-diff-calc'; // 更新 key 以避免舊邏輯衝突
+  // 更改 Key 以確保使用新結構
+  const STORAGE_KEY = 'salary-clock-v4-history'; 
 
-  // --- 初始化：從 LocalStorage 讀取狀態 ---
+  // --- 初始化 ---
   useEffect(() => {
     const savedState = localStorage.getItem(STORAGE_KEY);
     if (savedState) {
@@ -452,29 +559,25 @@ export default function SalaryClock() {
             if (parsed.todos) setTodos(parsed.todos);
             if (parsed.stickyPos) setStickyPos(parsed.stickyPos);
             if (parsed.showStickyNote !== undefined) setShowStickyNote(parsed.showStickyNote);
+            if (parsed.history) setHistory(parsed.history); // 讀取歷史
             
-            // 恢復金錢相關狀態
             setBaseMoney(parsed.baseMoney || 0);
             
-            // 處理「繼續執行」的邏輯
             if (parsed.isRunning && parsed.startTime) {
-                setStartTime(parsed.startTime); // 恢復開始時間 (這是關鍵)
+                setStartTime(parsed.startTime); 
                 setIsRunning(true);
                 
-                // 立即計算當前應有的金額，用於顯示歡迎 Toast
                 const now = Date.now();
                 const sessionDurationSec = (now - parsed.startTime) / 1000;
                 const currentSessionEarnings = (sessionDurationSec / 3600) * parsed.config.hourlyRate;
                 const totalMoney = (parsed.baseMoney || 0) + currentSessionEarnings;
                 
-                // 計算「離線期間」賺了多少 (當前總金額 - 上次存檔時的顯示金額)
-                // 這裡我們簡單用 (totalMoney - parsed.lastDisplayedMoney) 來估算
                 if (parsed.lastDisplayedMoney) {
                     const earnedWhileAway = totalMoney - parsed.lastDisplayedMoney;
-                    if (earnedWhileAway > 1) { // 如果大於 1 元才顯示通知
+                    if (earnedWhileAway > 1) { 
                         setOfflineData({
                             amount: earnedWhileAway,
-                            lastLeaveTime: parsed.lastSaveTime, // 雖然不參與計算，但可以用來顯示資訊
+                            lastLeaveTime: parsed.lastSaveTime, 
                             originalStartTime: parsed.startTime
                         });
                     }
@@ -482,7 +585,6 @@ export default function SalaryClock() {
                 
                 setMoney(totalMoney);
             } else {
-                // 暫停狀態
                 setMoney(parsed.baseMoney || 0);
                 setIsRunning(false);
                 setStartTime(null);
@@ -492,19 +594,39 @@ export default function SalaryClock() {
             console.error("Failed to load state", e);
         }
     } else {
-        // 第一次使用，初始化
         setMoney(Number(config.initialAmount));
         setBaseMoney(Number(config.initialAmount));
     }
   }, []);
 
   // --- 核心邏輯 ---
-  // 使用 Ref 保持最新狀態供 Timer 使用
-  const stateRef = useRef({ money, baseMoney, startTime, isRunning, config, todos, stickyPos, showStickyNote });
-  
+  const stateRef = useRef({ money, baseMoney, startTime, isRunning, config, todos, stickyPos, showStickyNote, history });
+
   useEffect(() => {
-    stateRef.current = { money, baseMoney, startTime, isRunning, config, todos, stickyPos, showStickyNote };
-  }, [money, baseMoney, startTime, isRunning, config, todos, stickyPos, showStickyNote]);
+    stateRef.current = { money, baseMoney, startTime, isRunning, config, todos, stickyPos, showStickyNote, history };
+  }, [money, baseMoney, startTime, isRunning, config, todos, stickyPos, showStickyNote, history]);
+
+  // --- 儲存單次工作紀錄 (Helper) ---
+  const saveSessionToHistory = (endTime, startTimestamp, currentRate) => {
+      const durationSeconds = (endTime - startTimestamp) / 1000;
+      if (durationSeconds > 5) {
+          const earned = (durationSeconds / 3600) * currentRate;
+          const newRecord = {
+              id: endTime,
+              startTime: startTimestamp,
+              endTime: endTime,
+              duration: durationSeconds,
+              amount: earned,
+              rate: currentRate
+          };
+          
+          setHistory(prev => {
+              const updatedHistory = [newRecord, ...prev];
+              stateRef.current.history = updatedHistory; 
+              return updatedHistory;
+          });
+      }
+  };
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -513,11 +635,9 @@ export default function SalaryClock() {
       
       const currentState = stateRef.current;
       
-      // 1. 薪水計算 (時差法：現在 - 開始)
       let currentTotalMoney = currentState.money;
       
       if (currentState.isRunning && currentState.startTime) {
-          // 核心公式：總金額 = 基底金額 + (經過秒數 / 3600 * 時薪)
           const elapsedSeconds = (now.getTime() - currentState.startTime) / 1000;
           const sessionEarnings = (elapsedSeconds / 3600) * currentState.config.hourlyRate;
           currentTotalMoney = currentState.baseMoney + sessionEarnings;
@@ -525,30 +645,35 @@ export default function SalaryClock() {
           if (currentTotalMoney >= currentState.config.targetAmount) {
             setIsRunning(false);
             setShowCelebration(true);
+            
+            // 自動紀錄達成目標
+            saveSessionToHistory(now.getTime(), currentState.startTime, currentState.config.hourlyRate);
+
             setStartTime(null);
-            setBaseMoney(currentState.config.targetAmount); // 結算
+            setBaseMoney(currentState.config.targetAmount); 
             currentTotalMoney = currentState.config.targetAmount;
           }
           
           setMoney(currentTotalMoney);
       }
 
-      // 2. 存檔
+      // 存檔 (包含 History)
       const savePacket = {
-          baseMoney: currentState.baseMoney, // 存基底
-          money: currentTotalMoney, // 僅供參考與 Toast 計算
-          lastDisplayedMoney: currentTotalMoney, // 用於計算離線收益差異
+          baseMoney: currentState.baseMoney, 
+          money: currentTotalMoney, 
+          lastDisplayedMoney: currentTotalMoney, 
           isRunning: currentState.isRunning && currentTotalMoney < currentState.config.targetAmount, 
-          startTime: currentState.startTime, // 存開始時間
+          startTime: currentState.startTime, 
           config: currentState.config,
           todos: currentState.todos,
           lastSaveTime: now.getTime(),
           stickyPos: currentState.stickyPos,
           showStickyNote: currentState.showStickyNote,
+          history: currentState.history 
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(savePacket));
 
-      // 3. 鬧鐘檢查
+      // 鬧鐘
       const nowTime = now.getTime();
       const triggeredTodo = currentState.todos.find(t => 
           t.alarmTime && !t.completed && !t.alarmTriggered && t.alarmTime <= nowTime
@@ -561,7 +686,7 @@ export default function SalaryClock() {
           ));
       }
 
-    }, 1000); // 這裡的頻率只影響「畫面更新」頻率，不影響金額準確度
+    }, 1000); 
 
     return () => clearInterval(timer);
   }, []); 
@@ -569,11 +694,13 @@ export default function SalaryClock() {
   // --- 按鈕事件處理 ---
   const handleToggleRun = () => {
       if (!isRunning) {
-          // 開始：記錄現在時間為 StartTime
           setStartTime(Date.now());
           setIsRunning(true);
       } else {
-          // 暫停：結算目前賺的錢進 BaseMoney
+          // 暫停：結算並紀錄
+          const now = Date.now();
+          saveSessionToHistory(now, startTime, config.hourlyRate);
+
           setBaseMoney(money);
           setStartTime(null);
           setIsRunning(false);
@@ -581,7 +708,7 @@ export default function SalaryClock() {
   };
 
   const handleForceRefresh = () => {
-    if (window.confirm('確定要強制重新載入頁面嗎？目前的計數狀態可能會重置。')) {
+    if (window.confirm('確定要強制重新載入頁面嗎？')) {
       window.location.reload();
     }
   };
@@ -599,22 +726,22 @@ export default function SalaryClock() {
 
     setConfig(tempConfig);
     
-    // 如果修改了「初始金額」，這會改變 BaseMoney
     if (tempConfig.initialAmount !== config.initialAmount) {
         const newInitial = Number(tempConfig.initialAmount);
         setBaseMoney(newInitial);
         setMoney(newInitial);
-        // 如果正在跑，需要重設開始時間，不然會加上舊的時間差
         if (isRunning) {
             setStartTime(Date.now());
         }
     }
     
-    // 強制存檔更新
     setTimeout(() => {
         const currentState = stateRef.current;
-        // 這裡的邏輯稍微複雜，為了確保設定變更後存檔正確
-        // 我們依賴下一次的 interval 存檔即可，這裡主要更新 state
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            ...JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'),
+            config: tempConfig,
+            money: tempConfig.initialAmount !== config.initialAmount ? Number(tempConfig.initialAmount) : currentState.money
+        }));
     }, 0);
     
     if (money < tempConfig.targetAmount) {
@@ -633,8 +760,20 @@ export default function SalaryClock() {
     setStartTime(null);
     setShowCelebration(false);
     
-    // 清除 LocalStorage
-    localStorage.removeItem(STORAGE_KEY);
+    // 只重置當前狀態，保留歷史紀錄
+    const currentState = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        ...currentState,
+        money: resetMoney,
+        baseMoney: resetMoney,
+        isRunning: false,
+        startTime: null
+    }));
+  };
+
+  const clearHistory = () => {
+      setHistory([]);
+      stateRef.current.history = []; // 同步更新 ref
   };
 
   const hours = time.getHours();
@@ -728,6 +867,15 @@ export default function SalaryClock() {
         >
           <StickyNote size={24} />
         </button>
+
+        {/* 歷史紀錄按鈕 (NEW) */}
+        <button 
+          onClick={() => setShowHistory(true)}
+          className="p-3 rounded-full shadow-md hover:shadow-lg transition-all bg-white hover:bg-gray-50 text-gray-500 hover:text-blue-600 border border-gray-100"
+          title="時鐘歷史"
+        >
+          <History size={24} />
+        </button>
       </div>
       
       <StickyNotePad 
@@ -738,6 +886,14 @@ export default function SalaryClock() {
         themeColor={config.themeColor}
         pos={stickyPos}
         setPos={setStickyPos}
+      />
+
+      <HistoryModal 
+        isOpen={showHistory}
+        onClose={() => setShowHistory(false)}
+        history={history}
+        clearHistory={clearHistory}
+        themeColor={config.themeColor}
       />
 
       {ringingAlarm && (
@@ -768,6 +924,14 @@ export default function SalaryClock() {
               <h2 className="text-gray-500 text-sm font-medium flex items-center gap-1">
                 <CalendarIcon size={14} /> {dateString}
               </h2>
+            )}
+            
+            {/* 新增：開始時間顯示 (NEW) */}
+            {startTime && (
+              <div className="text-xs text-gray-400 font-mono mt-1 ml-6 flex items-center gap-1 animate-in fade-in slide-in-from-left-2">
+                 <div className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse"></div>
+                 開始於: {new Date(startTime).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+              </div>
             )}
           </div>
         </div>
